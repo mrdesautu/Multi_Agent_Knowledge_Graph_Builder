@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KG Construction System - Multi-Agent Platform</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">
+                <i class="fas fa-project-diagram"></i>
+                <span>KG Construction System</span>
+            </div>
+            <nav class="nav">
+                <a href="#overview" class="nav-link">Overview</a>
+                <a href="#architecture" class="nav-link">Architecture</a>
+                <a href="#explorer" class="nav-link">Explorer</a>
+                <a href="#docs" class="nav-link">Docs</a>
+                <a href="https://github.com" class="nav-link" target="_blank">
+                    <i class="fab fa-github"></i> GitHub
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1 class="hero-title">
+                    Multi-Agent Knowledge Graph <br>
+                    <span class="gradient-text">Construction System</span>
+                </h1>
+                <p class="hero-description">
+                    Automated knowledge graph creation using Google ADK, Neo4j, and OpenAI. 
+                    Transform your data into intelligent, connected knowledge with AI-powered agents.
+                </p>
+                <div class="hero-buttons">
+                    <button class="btn btn-primary" onclick="scrollToExplorer()">
+                        <i class="fas fa-code"></i> Explore Code
+                    </button>
+                    <button class="btn btn-secondary" onclick="window.open('https://github.com', '_blank')">
+                        <i class="fab fa-github"></i> View on GitHub
+                    </button>
+                </div>
+                <div class="hero-stats">
+                    <div class="stat">
+                        <div class="stat-number">5</div>
+                        <div class="stat-label">AI Agents</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number">~1,750</div>
+                        <div class="stat-label">Lines of Code</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number">100%</div>
+                        <div class="stat-label">Production Ready</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tech Stack -->
+    <section class="tech-stack" id="overview">
+        <div class="container">
+            <h2 class="section-title">Technology Stack</h2>
+            <div class="tech-grid">
+                <div class="tech-card">
+                    <i class="fas fa-robot"></i>
+                    <h3>Google ADK 1.5.0</h3>
+                    <p>Agent Development Kit for multi-agent orchestration</p>
+                </div>
+                <div class="tech-card">
+                    <i class="fas fa-database"></i>
+                    <h3>Neo4j 5.x</h3>
+                    <p>Graph database with APOC plugin</p>
+                </div>
+                <div class="tech-card">
+                    <i class="fas fa-brain"></i>
+                    <h3>OpenAI GPT-4</h3>
+                    <p>LLM for entity extraction and reasoning</p>
+                </div>
+                <div class="tech-card">
+                    <i class="fas fa-network-wired"></i>
+                    <h3>Neo4j GraphRAG</h3>
+                    <p>Graph-native retrieval augmented generation</p>
+                </div>
+                <div class="tech-card">
+                    <i class="fab fa-python"></i>
+                    <h3>Python 3.11+</h3>
+                    <p>Async/await patterns with type hints</p>
+                </div>
+                <div class="tech-card">
+                    <i class="fas fa-vector-square"></i>
+                    <h3>OpenAI Embeddings</h3>
+                    <p>text-embedding-3-large model</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Architecture -->
+    <section class="architecture" id="architecture">
+        <div class="container">
+            <h2 class="section-title">System Architecture</h2>
+            <p class="section-subtitle">Complete data flow from CSV files to Knowledge Graph</p>
+            
+            <!-- Architecture Diagram Image -->
+            <div class="architecture-diagram">
+                <img src="../images/architecture-diagram.png" alt="Knowledge Graph Architecture Diagram" class="diagram-image">
+                <p class="diagram-caption">
+                    <i class="fas fa-info-circle"></i>
+                    Complete architecture showing CSV files → Subject Graph → Entity Resolution → Lexical Graph
+                </p>
+                <div class="diagram-legend">
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #4FC3F7;"></span>
+                        <span>Subject Graph (CSV Data)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #9FA8DA;"></span>
+                        <span>Lexical Graph (Markdown)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #FFD54F;"></span>
+                        <span>Entity Resolution</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #81C784;"></span>
+                        <span>Knowledge Extraction</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Workflow Steps -->
+            <h3 class="workflow-subtitle">Three-Step Agent Workflow</h3>
+            <div class="workflow">
+                <div class="workflow-step">
+                    <div class="step-number">01</div>
+                    <div class="step-content">
+                        <h3><i class="fas fa-bullseye"></i> User Intent</h3>
+                        <p><strong>UserIntentAgent</strong></p>
+                        <ul>
+                            <li>Captures user goals interactively</li>
+                            <li>Identifies graph type (subject vs domain)</li>
+                            <li>Validates and records description</li>
+                        </ul>
+                        <div class="code-snippet">
+                            <code>agents/user_intent_agent.py</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="workflow-arrow">
+                    <i class="fas fa-arrow-down"></i>
+                </div>
+
+                <div class="workflow-step">
+                    <div class="step-number">02</div>
+                    <div class="step-content">
+                        <h3><i class="fas fa-sitemap"></i> Schema Proposal</h3>
+                        <p><strong>SchemaProposalAgent + SchemaCriticAgent</strong></p>
+                        <ul>
+                            <li>Analyzes CSV files and proposes schema</li>
+                            <li>Critic validates nodes and relationships</li>
+                            <li>Refinement loop (max 2 iterations)</li>
+                        </ul>
+                        <div class="code-snippet">
+                            <code>agents/schema_proposal_agent.py</code>
+                            <code>agents/schema_critic_agent.py</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="workflow-arrow">
+                    <i class="fas fa-arrow-down"></i>
+                </div>
+
+                <div class="workflow-step">
+                    <div class="step-number">03</div>
+                    <div class="step-content">
+                        <h3><i class="fas fa-project-diagram"></i> KG Construction</h3>
+                        <p><strong>KGConstructionAgent</strong></p>
+                        <ul>
+                            <li>Extracts entities from CSV + Markdown</li>
+                            <li>GraphRAG pipeline with embeddings</li>
+                            <li>Entity resolution (Jaro-Winkler)</li>
+                            <li>Builds complete Neo4j graph</li>
+                        </ul>
+                        <div class="code-snippet">
+                            <code>agents/kg_construction_agent.py</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Code Explorer -->
+    <section class="code-explorer" id="explorer">
+        <div class="container">
+            <h2 class="section-title">Code Explorer</h2>
+            <p class="section-subtitle">Browse the project structure and implementation</p>
+            
+            <div class="explorer-container">
+                <div class="file-tree">
+                    <div class="file-tree-header">
+                        <i class="fas fa-folder-open"></i> Project Structure
+                    </div>
+                    <div class="tree-content">
+                        <div class="tree-folder" data-file="structure">
+                            <i class="fas fa-folder"></i> L10/
+                        </div>
+                        <div class="tree-folder" data-file="agents">
+                            <i class="fas fa-folder"></i> agents/
+                        </div>
+                        <div class="tree-item" data-file="agents/__init__">
+                            <i class="fab fa-python"></i> __init__.py
+                        </div>
+                        <div class="tree-item" data-file="agents/user_intent">
+                            <i class="fab fa-python"></i> user_intent_agent.py
+                        </div>
+                        <div class="tree-item" data-file="agents/schema_proposal">
+                            <i class="fab fa-python"></i> schema_proposal_agent.py
+                        </div>
+                        <div class="tree-item" data-file="agents/schema_critic">
+                            <i class="fab fa-python"></i> schema_critic_agent.py
+                        </div>
+                        <div class="tree-item" data-file="agents/schema_refinement">
+                            <i class="fab fa-python"></i> schema_refinement_loop.py
+                        </div>
+                        <div class="tree-item" data-file="agents/kg_construction">
+                            <i class="fab fa-python"></i> kg_construction_agent.py
+                        </div>
+                        <div class="tree-item" data-file="main">
+                            <i class="fab fa-python"></i> main.py
+                        </div>
+                        <div class="tree-item" data-file="tools">
+                            <i class="fab fa-python"></i> tools.py
+                        </div>
+                        <div class="tree-item" data-file="helper">
+                            <i class="fab fa-python"></i> helper.py
+                        </div>
+                        <div class="tree-item" data-file="neo4j">
+                            <i class="fab fa-python"></i> neo4j_for_adk.py
+                        </div>
+                        <div class="tree-item" data-file="requirements">
+                            <i class="fas fa-file-code"></i> requirements.txt
+                        </div>
+                        <div class="tree-item" data-file="readme">
+                            <i class="fas fa-book"></i> README.md
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="code-viewer">
+                    <div class="code-header">
+                        <span id="current-file">📄 Select a file to view</span>
+                        <button class="btn-copy" onclick="copyCode()">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                    </div>
+                    <pre id="code-content"><code>// Welcome to the KG Construction System Code Explorer
+// 
+// 👈 Select a file from the left panel to view its contents
+//
+// This is a production-ready multi-agent system built with:
+// • Google ADK 1.5.0 - Agent orchestration framework
+// • Neo4j 5.x - Graph database with APOC
+// • OpenAI GPT-4o - Entity extraction and reasoning
+// • Neo4j GraphRAG 1.8.0 - Graph retrieval augmented generation
+// • Python 3.11+ - Modern async/await patterns
+//
+// The system consists of 5 specialized agents:
+// 1. UserIntentAgent - Captures and validates user goals
+// 2. SchemaProposalAgent - Analyzes data and proposes schemas
+// 3. SchemaCriticAgent - Validates proposed schemas
+// 4. SchemaRefinementLoop - Orchestrates proposal-critic loop
+// 5. KGConstructionAgent - Builds complete knowledge graphs
+//
+// 🚀 Quick Start:
+// 1. Copy .env.example to .env and add your API keys
+// 2. Install dependencies: pip install -r requirements.txt
+// 3. Start Neo4j database
+// 4. Run: python main.py
+//
+// 📚 Documentation:
+// • README.md - Complete overview and setup guide
+// • CONVERSION_SUMMARY.md - Detailed conversion process
+// • STEP1_COMPLETE.md - Implementation progress
+// • CONTRIBUTING.md - Contribution guidelines
+//
+// Navigate through the files to explore the implementation! →</code></pre>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section class="features" id="docs">
+        <div class="container">
+            <h2 class="section-title">Key Features</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🤖</div>
+                    <h3>Multi-Agent Orchestration</h3>
+                    <p>Specialized AI agents collaborate using Google ADK's critic pattern for robust graph construction</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔄</div>
+                    <h3>Iterative Refinement</h3>
+                    <p>Schema proposal-critic loop ensures high-quality graph structures through automated validation</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🧠</div>
+                    <h3>GraphRAG Integration</h3>
+                    <p>Neo4j GraphRAG for entity extraction, chunking, and vector embeddings from unstructured data</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔗</div>
+                    <h3>Entity Resolution</h3>
+                    <p>Jaro-Winkler distance algorithm connects subject and domain graphs with fuzzy matching</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>Dual Data Sources</h3>
+                    <p>Process both structured (CSV) and unstructured (Markdown) data in a unified pipeline</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <h3>Production Ready</h3>
+                    <p>Complete async implementation with type hints, error handling, and comprehensive documentation</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section class="quick-start">
+        <div class="container">
+            <h2 class="section-title">Quick Start</h2>
+            <div class="quick-start-grid">
+                <div class="quick-start-card">
+                    <div class="step-badge">1</div>
+                    <h3>Clone Repository</h3>
+                    <div class="terminal">
+                        <code>git clone https://github.com/yourusername/AgentGoogleADK.git
+cd AgentGoogleADK/L10</code>
+                    </div>
+                </div>
+                <div class="quick-start-card">
+                    <div class="step-badge">2</div>
+                    <h3>Setup Environment</h3>
+                    <div class="terminal">
+                        <code>cp .env.example .env
+# Add your API keys to .env
+pip install -r requirements.txt</code>
+                    </div>
+                </div>
+                <div class="quick-start-card">
+                    <div class="step-badge">3</div>
+                    <h3>Start Neo4j</h3>
+                    <div class="terminal">
+                        <code># Using Docker:
+docker run -p 7474:7474 -p 7687:7687 \
+  neo4j:5-enterprise</code>
+                    </div>
+                </div>
+                <div class="quick-start-card">
+                    <div class="step-badge">4</div>
+                    <h3>Run System</h3>
+                    <div class="terminal">
+                        <code># Complete workflow:
+python main.py
+
+# Test imports:
+python -c "from agents import *"</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>KG Construction System</h4>
+                    <p>Multi-agent platform for automated knowledge graph creation</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-github"></i></a>
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <h4>Documentation</h4>
+                    <ul>
+                        <li><a href="#">README</a></li>
+                        <li><a href="#">API Reference</a></li>
+                        <li><a href="#">Contributing</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="https://ai.google.dev/adk">Google ADK</a></li>
+                        <li><a href="https://neo4j.com">Neo4j</a></li>
+                        <li><a href="https://openai.com">OpenAI</a></li>
+                        <li><a href="#">Examples</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Contact</h4>
+                    <p>Questions or feedback?</p>
+                    <a href="mailto:contact@example.com" class="btn btn-small">Get in Touch</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 KG Construction System. Built with ❤️ using Google ADK and Neo4j.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
