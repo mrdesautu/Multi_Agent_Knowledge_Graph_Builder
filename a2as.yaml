@@ -1,0 +1,741 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: mrdesautu/multi_agent_knowledge_graph_builder
+    source: https://github.com/mrdesautu/multi_agent_knowledge_graph_builder
+    branch: main
+    commit: "83d3989c"
+    scope: [agents/kg_construction_agent.py, agents/schema_critic_agent.py, agents/schema_proposal_agent.py, agents/schema_refinement_loop.py,
+      agents/user_intent_agent.py, helper.py, tools.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:46:20Z'
+    url: https://a2as.org/certified/agents/mrdesautu/multi_agent_knowledge_graph_builder
+  signatures:
+    digest: sha256:mi0f2pz9jVL5kWPaURwCfff2tsQWTo6h02ue3QLCuGc
+    key: ed25519:cNn7kezCQ_9cBQZXRTI3OF-kS2H3TVefoLzArHAMaNs
+    sig: ed25519:28HjVP84aerGNCm9HGTcOKvnCkie8VbCmM3taJxQlJ_Q11Oe5HetRrt8H0-AxQlKk6Nrh_Fe8k66rxXkhHiSAQ
+
+agents:
+  agent._create_agent.0:
+    type: factory
+    models: [llm]
+    tools: [get_approved_user_goal, get_approved_files, get_proposed_construction_plan, sample_file, search_file]
+    params:
+      name: schema_critic_agent
+      description: Criticizes the proposed schema for relevance to the user goal and approved files.
+      instruction: ['{...}', '{...}', '{...}']
+      output_key: feedback
+      before_agent_callback: log_agent
+      function: _create_agent
+      instance: agent._create_agent
+  agent._create_agent.1:
+    type: factory
+    models: [llm]
+    tools: [get_approved_user_goal, get_approved_files, get_proposed_construction_plan, sample_file, search_file, propose_node_construction,
+      propose_relationship_construction, remove_node_construction, remove_relationship_construction]
+    params:
+      name: schema_proposal_agent
+      description: Proposes a knowledge graph schema based on the user goal and approved file list
+      instruction: ['{...}', '{...}', '{...}']
+      before_agent_callback: log_agent
+      function: _create_agent
+      instance: agent._create_agent
+  agent._create_agent.2:
+    type: factory
+    models: [self.model]
+    tools: [set_perceived_user_goal, approve_perceived_user_goal]
+    params:
+      name: user_intent_agent_v1
+      description: Helps the user ideate on a knowledge graph use case.
+      instruction: ['{...}', '{...}', '{...}', '{...}']
+      function: _create_agent
+      instance: agent._create_agent
+  agent._create_loop:
+    type: factory
+    params:
+      name: schema_refinement_loop
+      description: Analyzes approved files to propose a schema based on user intent and feedback
+      max_iterations: self.max_iterations
+      before_agent_callback: log_agent
+      function: _create_loop
+      sub_agents: [proposal_agent.get_agent, critic_agent.get_agent, checker]
+  checker:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: StopChecker
+      function: _create_loop
+
+models:
+  gemini-2.5-flash:
+    type: default
+    agents: [checker]
+  llm:
+    type: literal
+    agents: [agent._create_agent.0, agent._create_agent.1]
+  self.model:
+    type: literal
+    agents: [agent._create_agent.2]
+
+tools:
+  approve_perceived_user_goal:
+    type: function
+    agents: [agent._create_agent.2]
+    params:
+      description: "Upon approval from user, will record the perceived user goal as the approved user goal.\n\nOnly call this\
+        \ tool if the user has explicitly approved the perceived user goal.\nThis separates \"working memory\" (perceived\
+        \ goal) from \"work specification\" (approved goal).\n\nArgs:\n    tool_context: The tool context containing session\
+        \ state\n    \nReturns:\n    A dictionary with status 'success' and the approved user goal data,\n    or an error\
+        \ if the perceived goal has not been set yet."
+  get_approved_files:
+    type: function
+    agents: [agent._create_agent.0, agent._create_agent.1]
+    params:
+      description: Returns the files that have been approved for import.
+  get_approved_user_goal:
+    type: function
+    agents: [agent._create_agent.0, agent._create_agent.1]
+    params:
+      description: Returns the user's goal, which is a dictionary containing the kind of graph and its description.
+  get_proposed_construction_plan:
+    type: function
+    agents: [agent._create_agent.0, agent._create_agent.1]
+    params:
+      description: Get the proposed construction plan, a dictionary of construction rules.
+  propose_node_construction:
+    type: function
+    agents: [agent._create_agent.1]
+    params:
+      description: |-
+        Propose a node construction for an approved file that supports the user goal.
+
+        The construction will be added to the proposed construction plan dictionary under using proposed_label as the key.
+
+        The construction entry will be a dictionary with the following keys:
+        - construction_type: "node"
+        - source_file: the approved file to propose a node construction for
+        - label: the proposed label of the node
+        - unique_column_name: the name of the column that will be used to uniquely identify constructed nodes
+        - properties: A list of property names for the node, derived from column names in the approved file
+
+        Args:
+            approved_file: The approved file to propose a node construction for
+            proposed_label: The proposed label for constructed nodes (used as key in the construction plan)
+            unique_column_name: The name of the column that will be used to uniquely identify constructed nodes
+            proposed_properties: column names that should be imported as node properties
+            tool_context: The tool context
+
+        Returns:
+            dict: A dictionary containing metadata about the content.
+                    Includes a 'status' key ('success' or 'error').
+                    If 'success', includes a "node_construction" key with the construction plan for the node
+                    If 'error', includes an 'error_message' key.
+                    The 'error_message' may have instructions about how to handle the error.
+  propose_relationship_construction:
+    type: function
+    agents: [agent._create_agent.1]
+    params:
+      description: |-
+        Propose a relationship construction for an approved file that supports the user goal.
+
+        The construction will be added to the proposed construction plan dictionary under using proposed_relationship_type as the key.
+
+        Args:
+            approved_file: The approved file to propose a node construction for
+            proposed_relationship_type: The proposed label for constructed relationships
+            from_node_label: The label of the source node
+            from_node_column: The name of the column within the approved file that will be used to uniquely identify source nodes
+            to_node_label: The label of the target node
+            to_node_column: The name of the column within the approved file that will be used to uniquely identify target nodes
+            proposed_properties: List of property names for the relationship
+            tool_context: The tool context
+
+        Returns:
+            dict: A dictionary containing metadata about the content.
+                    Includes a 'status' key ('success' or 'error').
+                    If 'success', includes a "relationship_construction" key with the construction plan for the node
+                    If 'error', includes an 'error_message' key.
+                    The 'error_message' may have instructions about how to handle the error.
+  remove_node_construction:
+    type: function
+    agents: [agent._create_agent.1]
+    params:
+      description: |-
+        Remove a node construction from the proposed construction plan based on label.
+
+        Args:
+            node_label: The label of the node construction to remove
+            tool_context: The tool context
+
+        Returns:
+            dict: A dictionary containing metadata about the content.
+                    Includes a 'status' key ('success' or 'error').
+                    If 'success', includes a 'node_construction_removed' key with the label of the removed node construction
+                    If 'error', includes an 'error_message' key.
+                    The 'error_message' may have instructions about how to handle the error.
+  remove_relationship_construction:
+    type: function
+    agents: [agent._create_agent.1]
+    params:
+      description: |-
+        Remove a relationship construction from the proposed construction plan based on type.
+
+        Args:
+            relationship_type: The type of the relationship construction to remove
+            tool_context: The tool context
+
+        Returns:
+            dict: A dictionary containing metadata about the content.
+                    Includes a 'status' key ('success' or 'error').
+                    If 'success', includes a 'relationship_construction_removed' key with the type of the removed relationship construction
+                    If 'error', includes an 'error_message' key.
+                    The 'error_message' may have instructions about how to handle the error.
+  sample_file:
+    type: function
+    agents: [agent._create_agent.0, agent._create_agent.1]
+    params:
+      description: "Samples a file by reading its content as text.\n\nTreats any file as text and reads up to a maximum of\
+        \ 100 lines.\n\nArgs:\n  file_path: file to sample, relative to the import directory\n  \nReturns:\n    dict: A dictionary\
+        \ containing metadata about the content,\n          along with a sampling of the file.\n          Includes a 'status'\
+        \ key ('success' or 'error').\n          If 'success', includes a 'content' key with textual file content.\n     \
+        \     If 'error', includes an 'error_message' key."
+  search_file:
+    type: function
+    agents: [agent._create_agent.0, agent._create_agent.1]
+    params:
+      description: |-
+        Searches any text file (markdown, csv, txt) for lines containing the given query string.
+        Simple grep-like functionality that works with any text file.
+        Search is always case insensitive.
+
+        Args:
+          file_path: Path to the file, relative to the Neo4j import directory.
+          query: The string to search for.
+
+        Returns:
+            dict: A dictionary with 'status' ('success' or 'error').
+                  If 'success', includes 'search_results' containing 'matching_lines'
+                  (a list of dictionaries with 'line_number' and 'content' keys)
+                  and basic metadata about the search.
+                  If 'error', includes an 'error_message'.
+  set_perceived_user_goal:
+    type: function
+    agents: [agent._create_agent.2]
+    params:
+      description: "Sets the perceived user's goal, including the kind of graph and its description.\n\nThis tool is used\
+        \ during the interactive goal-setting phase where the agent\ncollaborates with the user to understand their knowledge\
+        \ graph requirements.\n\nArgs:\n    kind_of_graph: 2-3 word definition of the kind of graph, for example \"recent\
+        \ US patents\"\n    graph_description: a single paragraph description of the graph, summarizing the user's intent\n\
+        \    tool_context: The tool context containing session state\n    \nReturns:\n    A dictionary with status 'success'\
+        \ and the perceived user goal data"
+
+teams:
+  agent._create_loop:
+    type: loop
+    agents: [agent._create_loop, proposal_agent.get_agent, critic_agent.get_agent, checker]
+
+imports:
+  Agent: google.adk.agents.Agent
+  Any: typing.Any
+  approve_perceived_user_goal: tools.approve_perceived_user_goal
+  AsyncGenerator: typing.AsyncGenerator
+  asyncio: asyncio
+  atexit: atexit
+  BaseAgent: google.adk.agents.BaseAgent
+  CallbackContext: google.adk.agents.callback_context.CallbackContext
+  DataLoader: neo4j_graphrag.experimental.components.pdf_loader.DataLoader
+  Dict: typing.Dict
+  DocumentInfo: neo4j_graphrag.experimental.components.types.DocumentInfo
+  Event: google.adk.events.Event
+  EventActions: google.adk.events.EventActions
+  find_dotenv: dotenv.find_dotenv
+  fuzz: rapidfuzz.fuzz
+  get_approved_files: tools.get_approved_files
+  get_approved_user_goal: tools.get_approved_user_goal
+  get_neo4j_import_dir: helper.get_neo4j_import_dir
+  get_proposed_construction_plan: tools.get_proposed_construction_plan
+  GraphDatabase: neo4j.GraphDatabase
+  GraphDatabaseDriver: neo4j.Driver
+  graphdb: neo4j_for_adk.graphdb
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  InvocationContext: google.adk.agents.invocation_context.InvocationContext
+  islice: itertools.islice
+  KGConstructionAgent: kg_construction_agent.KGConstructionAgent
+  List: typing.List
+  LiteLlm: google.adk.models.lite_llm.LiteLlm
+  LlmAgent: google.adk.agents.LlmAgent
+  load_dotenv: dotenv.load_dotenv
+  load_product_nodes: tools.load_product_nodes
+  logging: logging
+  LoopAgent: google.adk.agents.LoopAgent
+  make_agent_caller: helper.make_agent_caller
+  Node: neo4j.graph.Node
+  OpenAIEmbeddings: neo4j_graphrag.embeddings.OpenAIEmbeddings
+  OpenAILLM: neo4j_graphrag.llm.OpenAILLM
+  Optional: typing.Optional
+  os: os
+  Path: pathlib.Path
+  PdfDocument: neo4j_graphrag.experimental.components.types.PdfDocument
+  propose_node_construction: tools.propose_node_construction
+  propose_relationship_construction: tools.propose_relationship_construction
+  re: re
+  Record: neo4j.Record
+  Relationship: neo4j.graph.Relationship
+  remove_node_construction: tools.remove_node_construction
+  remove_relationship_construction: tools.remove_relationship_construction
+  Result: neo4j.Result
+  Runner: google.adk.runners.Runner
+  sample_file: tools.sample_file
+  SchemaCriticAgent: schema_critic_agent.SchemaCriticAgent
+  SchemaProposalAgent: schema_proposal_agent.SchemaProposalAgent
+  SchemaRefinementLoop: schema_refinement_loop.SchemaRefinementLoop
+  search_file: tools.search_file
+  Session: google.adk.sessions.Session
+  set_perceived_user_goal: tools.set_perceived_user_goal
+  SimpleKGPipeline: neo4j_graphrag.experimental.pipeline.kg_builder.SimpleKGPipeline
+  TextChunk: neo4j_graphrag.experimental.components.types.TextChunk
+  TextChunks: neo4j_graphrag.experimental.components.types.TextChunks
+  TextSplitter: neo4j_graphrag.experimental.components.text_splitters.base.TextSplitter
+  time: neo4j.time
+  tool_error: neo4j_for_adk.tool_error
+  tool_success: neo4j_for_adk.tool_success
+  ToolContext: google.adk.tools.ToolContext
+  Tuple: typing.Tuple
+  types: google.genai.types
+  UserIntentAgent: user_intent_agent.UserIntentAgent
+
+functions:
+  __init__:
+    type: sync
+    module: agents.user_intent_agent
+    args: [self, model]
+  _create_agent:
+    type: sync
+    module: agents.user_intent_agent
+    args: [self]
+    params:
+      returns: Agent
+  _create_loop:
+    type: sync
+    module: agents.schema_refinement_loop
+    args: [self]
+    params:
+      returns: LoopAgent
+  _run_async_impl:
+    type: async
+    module: agents.schema_refinement_loop
+    args: [self, ctx]
+    params:
+      returns: AsyncGenerator
+  approve_perceived_user_goal:
+    type: sync
+    module: tools
+    args: [tool_context]
+  approve_proposed_construction_plan:
+    type: sync
+    module: tools
+    args: [tool_context]
+    params:
+      returns: dict
+  build_complete_graph:
+    type: async
+    module: agents.kg_construction_agent
+    args: [self, approved_construction_plan, approved_files, approved_entities, approved_fact_types]
+    params:
+      returns: Dict
+  call:
+    type: async
+    module: helper
+    args: [self, query, verbose]
+  clear_neo4j_data:
+    type: sync
+    module: tools
+    params:
+      returns: Dict
+  close:
+    type: sync
+    module: neo4j_for_adk
+    args: [self]
+  contextualize_er_extraction_prompt:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [context]
+    params:
+      returns: str
+  correlate_entity_and_domain_keys:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [label, entity_keys, domain_keys, similarity]
+    params:
+      returns: List[Tuple]
+  correlate_subject_and_domain_nodes:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [label, entity_key, domain_key, similarity]
+    params:
+      returns: Dict
+  create_entity_schema:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [self, approved_entities, approved_fact_types]
+    params:
+      returns: Dict
+  create_uniqueness_constraint:
+    type: sync
+    module: tools
+    args: [label, unique_property_key]
+    params:
+      returns: Dict
+  drop_neo4j_indexes:
+    type: sync
+    module: tools
+    params:
+      returns: Dict
+  example:
+    type: async
+    module: agents.schema_proposal_agent
+  extract_title:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [self, markdown_text]
+    params:
+      returns: str
+  file_context:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [file_path, num_lines]
+    params:
+      returns: str
+  find_unique_domain_keys:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [domain_label]
+    params:
+      returns: List[str]
+  find_unique_entity_keys:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [entity_label]
+    params:
+      returns: List[str]
+  find_unique_entity_labels:
+    type: sync
+    module: agents.kg_construction_agent
+    params:
+      returns: List[str]
+  get_agent:
+    type: sync
+    module: agents.user_intent_agent
+    args: [self]
+    params:
+      returns: Agent
+  get_apoc_procedure_names:
+    type: sync
+    module: tools
+    params:
+      returns: Dict
+  get_apoc_version:
+    type: sync
+    module: tools
+    params:
+      returns: Dict
+  get_approved_files:
+    type: sync
+    module: tools
+    args: [tool_context]
+  get_approved_goal:
+    type: sync
+    module: agents.user_intent_agent
+    args: [session]
+    params:
+      returns: Optional[Dict]
+  get_approved_user_goal:
+    type: sync
+    module: tools
+    args: [tool_context]
+  get_construction_plan:
+    type: sync
+    module: agents.schema_proposal_agent
+    args: [session]
+    params:
+      returns: Optional[Dict]
+  get_driver:
+    type: sync
+    module: neo4j_for_adk
+    args: [self]
+  get_feedback:
+    type: sync
+    module: agents.schema_critic_agent
+    args: [session]
+    params:
+      returns: Optional[str]
+  get_import_directory:
+    type: sync
+    module: neo4j_for_adk
+    args: [self]
+  get_loop_agent:
+    type: sync
+    module: agents.schema_refinement_loop
+    args: [self]
+    params:
+      returns: LoopAgent
+  get_neo4j_import_dir:
+    type: sync
+    module: helper
+  get_neo4j_version:
+    type: sync
+    module: tools
+    params:
+      returns: Dict
+  get_openai_api_key:
+    type: sync
+    module: helper
+  get_proposed_construction_plan:
+    type: sync
+    module: tools
+    args: [tool_context]
+    params:
+      returns: dict
+  get_session:
+    type: sync
+    module: helper
+    args: [self]
+  is_valid:
+    type: sync
+    module: agents.schema_critic_agent
+    args: [session]
+    params:
+      returns: bool
+  load_env:
+    type: sync
+    module: helper
+  load_nodes_from_csv:
+    type: sync
+    module: tools
+    args: [source_file, label, unique_column_name, properties]
+    params:
+      returns: Dict
+  load_product_nodes:
+    type: sync
+    module: tools
+    params:
+      returns: Dict
+  log_agent:
+    type: sync
+    module: agents.schema_proposal_agent
+    args: [callback_context]
+    params:
+      returns: None
+  main:
+    type: async
+    module: main
+  make_agent_caller:
+    type: async
+    module: helper
+    args: [agent, initial_state]
+    params:
+      returns: AgentCaller
+  make_kg_builder:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [self, file_path, entity_schema]
+    params:
+      returns: SimpleKGPipeline
+  needs_retry:
+    type: sync
+    module: agents.schema_critic_agent
+    args: [session]
+    params:
+      returns: bool
+  neo4j_is_ready:
+    type: sync
+    module: tools
+  normalize_key:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [label, key]
+    params:
+      returns: str
+  perform_entity_resolution:
+    type: sync
+    module: agents.kg_construction_agent
+    args: [self, similarity_threshold]
+    params:
+      returns: Dict
+  process_markdown_files:
+    type: async
+    module: agents.kg_construction_agent
+    args: [self, approved_files, entity_schema]
+    params:
+      returns: Dict
+  propose_node_construction:
+    type: sync
+    module: tools
+    args: [approved_file, proposed_label, unique_column_name, proposed_properties, tool_context]
+    params:
+      returns: dict
+  propose_relationship_construction:
+    type: sync
+    module: tools
+    args: [approved_file, proposed_relationship_type, from_node_label, from_node_column, to_node_label, to_node_column, proposed_properties,
+      tool_context]
+    params:
+      returns: dict
+  remove_node_construction:
+    type: sync
+    module: tools
+    args: [node_label, tool_context]
+    params:
+      returns: dict
+  remove_relationship_construction:
+    type: sync
+    module: tools
+    args: [relationship_type, tool_context]
+    params:
+      returns: dict
+  result_to_adk:
+    type: sync
+    module: neo4j_for_adk
+    args: [result]
+    params:
+      returns: Dict
+  run:
+    type: async
+    module: agents.kg_construction_agent
+    args: [self, filepath, metadata]
+    params:
+      returns: PdfDocument
+  run_kg_construction_workflow:
+    type: async
+    module: main
+    args: [schema_result]
+    params:
+      returns: dict
+  run_schema_proposal_workflow:
+    type: async
+    module: main
+    args: [approved_goal]
+  run_user_intent_workflow:
+    type: async
+    module: main
+  sample_file:
+    type: sync
+    module: tools
+    args: [file_path]
+    params:
+      returns: dict
+  sanitize_cypher_names:
+    type: sync
+    module: neo4j_for_adk
+    args: [cypher_name]
+    params:
+      returns: str
+  search_file:
+    type: sync
+    module: tools
+    args: [file_path, query]
+    params:
+      returns: dict
+  send_query:
+    type: sync
+    module: neo4j_for_adk
+    args: [self, cypher_query, parameters]
+    params:
+      returns: Dict
+  set_perceived_user_goal:
+    type: sync
+    module: tools
+    args: [kind_of_graph, graph_description, tool_context]
+  to_python:
+    type: sync
+    module: neo4j_for_adk
+    args: [value]
+  tool_error:
+    type: sync
+    module: neo4j_for_adk
+    args: [message]
+    params:
+      returns: Dict
+  tool_success:
+    type: sync
+    module: neo4j_for_adk
+    args: [key, result]
+    params:
+      returns: Dict
+  validate_approved_goal:
+    type: sync
+    module: agents.user_intent_agent
+    args: [session]
+    params:
+      returns: bool
+  validate_construction_plan:
+    type: sync
+    module: agents.schema_proposal_agent
+    args: [session]
+    params:
+      returns: bool
+
+variables:
+  NEO4J_DATABASE:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [find_dotenv()]
+  NEO4J_IMPORT_DIR:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [find_dotenv()]
+  NEO4J_PASSWORD:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [find_dotenv()]
+  NEO4J_URI:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [find_dotenv()]
+  NEO4J_USERNAME:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [find_dotenv()]
+  OPENAI_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [find_dotenv()]
+
+files:
+  file_name:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [neo4j_import_dir, file_name]
+  file_path:
+    type: variable
+    actions: [read]
+    params:
+      caller: [open]
+      alias: [f]
+  filepath:
+    type: variable
+    actions: [read]
+    params:
+      caller: [open]
+      alias: [f]
+  full_path_to_file:
+    type: variable
+    actions: [read]
+    params:
+      caller: [open]
+      alias: [file]
+  import_dir:
+    type: variable
+    actions: [read]
+    params:
+      caller: [Path()]
